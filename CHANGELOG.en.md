@@ -4,6 +4,20 @@ Notable changes to MonaryoSwift are recorded in this file.
 The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/); versions are numbered with
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.1] - 2026-12-19
+
+### Added
+
+- Customer Center texts in 30 languages: tr, en, de, fr, es, pt, it, ar, ru, ja, he, nl, pl, uk, ro, cs, hu, el, bg, sv, da, nb, fi, zh, ko, hi, id, vi, th, az. Previously only Turkish and English.
+  The region is dropped and languages missing from the SDK fall back to English; text overrides work as before.
+- New `error.message` key in `CustomerCenterOptions.stringKeys`: the description shown when the details cannot be loaded.
+
+### Fixed
+
+- Error messages shown to users on the built-in screens (purchase, restore, a paywall that cannot be drawn, Customer Center loading) follow the
+  device language; previously they were only in Turkish. `MonaryoError` codes and `localizedDescription` are unchanged.
+- Customer Center is laid out right to left in Arabic and Hebrew regardless of the app's own direction.
+
 ## [1.4.0] - 2026-12-17
 
 ### Added

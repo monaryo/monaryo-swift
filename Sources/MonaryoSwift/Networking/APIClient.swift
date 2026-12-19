@@ -4,7 +4,7 @@ import Foundation
 struct APIClient: Sendable {
     typealias Sleeper = @Sendable (_ nanoseconds: UInt64) async throws -> Void
 
-    static let sdkVersion = "1.4.0"
+    static let sdkVersion = "1.4.1"
     static let sdkHeader = "swift/\(sdkVersion)"
     static let platform: String = {
         #if os(macOS)

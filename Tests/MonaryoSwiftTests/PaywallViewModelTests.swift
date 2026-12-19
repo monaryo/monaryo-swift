@@ -149,13 +149,44 @@ struct PaywallViewModelTests {
         #expect(recorder.drafts.map(\.type) == [.impression, .purchaseStarted, .close])
     }
 
+    @Test("Hata iletileri 30 dilde vardır ve hatanın türüne göre seçilir")
+    func localizedErrors() {
+        for language in SDKLanguage.supported {
+            let strings = PaywallStrings.forLocale(language)
+            for child in Mirror(reflecting: strings).children {
+                #expect((child.value as? String)?.isEmpty == false, "\(language).\(child.label ?? "")")
+            }
+            #expect(language == "en" || strings.purchaseFailed != PaywallStrings.forLocale("en").purchaseFailed, "\(language)")
+        }
+        #expect(PaywallStrings.forLocale("pt-BR") == PaywallStrings.forLocale("pt"))
+        #expect(PaywallStrings.forLocale("nn-NO") == PaywallStrings.forLocale("nb"))
+        #expect(PaywallStrings.forLocale("sw") == PaywallStrings.forLocale("en"))
+
+        let german = PaywallStrings.forLocale("de-DE")
+        func message(_ error: MonaryoError) -> String { german.message(for: error, fallback: german.purchaseFailed) }
+        #expect(message(.network(URLError(.notConnectedToInternet))) == german.networkError)
+        #expect(message(.paymentPending) == german.paymentPending)
+        #expect(message(.productNotAvailable(productID: "pro")) == german.productUnavailable)
+        #expect(message(.store(description: "x")) == german.purchaseFailed)
+    }
+
+    @Test("Çizilemeyen paywall'un iletisi cihaz dilindedir")
+    func failureUsesDeviceLanguage() {
+        let viewModel = PaywallViewModel(
+            error: .paywallUnavailable(reason: "test"),
+            preferredLanguage: "fr-FR",
+            actions: PaywallActionRecorder().actions
+        )
+        #expect(viewModel.strings == PaywallStrings.forLocale("fr"))
+    }
+
     @Test("Satın alma hatasında kullanıcıya mesaj gösterilir")
     func purchaseErrorShowsMessage() async throws {
         let recorder = PaywallActionRecorder()
         recorder.failNextPurchase(with: MonaryoError.store(description: "bağlantı kesildi"))
         let viewModel = try makeViewModel(recorder: recorder)
         #expect(await viewModel.purchase() == nil)
-        #expect(viewModel.errorMessage == "Mağaza hatası: bağlantı kesildi")
+        #expect(viewModel.errorMessage == viewModel.strings.purchaseFailed)
         #expect(!viewModel.isBusy)
     }
 

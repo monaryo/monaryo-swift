@@ -1,31 +1,35 @@
 import Foundation
 
-/// SDK'nın kendi ürettiği paywall metinleri; belgede bulunmayan düğmelerin erişilebilirlik etiketleridir. Seçilen paywall yerel
-/// ayarının diliyle eşleşir, tabloda olmayan dil İngilizceye düşer.
+/// SDK'nın kendi ürettiği paywall metinleri: video düğmesinin etiketleri ve belgede bulunmayan hata iletileri. Seçilen paywall
+/// yerel ayarının (paywall çizilemediyse cihazın) diliyle eşleşir, tabloda olmayan dil İngilizceye düşer.
 struct PaywallStrings: Sendable, Equatable {
     let playVideo: String
     let pauseVideo: String
+    let close: String
+    /// Paywall çizilemediğinde gösterilen ileti.
+    let unavailable: String
+    let purchaseFailed: String
+    let restoreFailed: String
+    let paymentPending: String
+    let networkError: String
+    let purchasesNotAllowed: String
+    let productUnavailable: String
 
-    static func forLocale(_ localeTag: String) -> PaywallStrings {
-        let language = localeTag.split(separator: "-").first.map { $0.lowercased() } ?? ""
-        return table[language] ?? english
+    static func forLocale(_ localeTag: String?) -> PaywallStrings {
+        table[SDKLanguage.match(localeTag) ?? SDKLanguage.fallback]!
     }
 
-    private static let english = PaywallStrings(playVideo: "Play video", pauseVideo: "Pause video")
-
-    static let table: [String: PaywallStrings] = [
-        "en": english,
-        "tr": PaywallStrings(playVideo: "Videoyu oynat", pauseVideo: "Videoyu duraklat"),
-        "de": PaywallStrings(playVideo: "Video abspielen", pauseVideo: "Video pausieren"),
-        "fr": PaywallStrings(playVideo: "Lire la vidéo", pauseVideo: "Mettre la vidéo en pause"),
-        "es": PaywallStrings(playVideo: "Reproducir vídeo", pauseVideo: "Pausar vídeo"),
-        "it": PaywallStrings(playVideo: "Riproduci video", pauseVideo: "Metti in pausa il video"),
-        "pt": PaywallStrings(playVideo: "Reproduzir vídeo", pauseVideo: "Pausar vídeo"),
-        "nl": PaywallStrings(playVideo: "Video afspelen", pauseVideo: "Video pauzeren"),
-        "ru": PaywallStrings(playVideo: "Воспроизвести видео", pauseVideo: "Приостановить видео"),
-        "ja": PaywallStrings(playVideo: "動画を再生", pauseVideo: "動画を一時停止"),
-        "zh": PaywallStrings(playVideo: "播放视频", pauseVideo: "暂停视频"),
-        "ko": PaywallStrings(playVideo: "동영상 재생", pauseVideo: "동영상 일시중지"),
-        "ar": PaywallStrings(playVideo: "تشغيل الفيديو", pauseVideo: "إيقاف الفيديو مؤقتًا"),
-    ]
+    /// Hatanın kullanıcıya gösterilecek açıklaması; özel bir karşılığı yoksa `fallback`. Geliştiriciye yönelik ayrıntı
+    /// (`MonaryoError.errorDescription`) ekrana yazılmaz.
+    func message(for error: any Error, fallback: String) -> String {
+        guard let error = error as? MonaryoError else { return fallback }
+        if case .network = error { return networkError }
+        switch error.failureReason {
+        case MonaryoError.FailureReason.pending: return paymentPending
+        case MonaryoError.FailureReason.networkError: return networkError
+        case MonaryoError.FailureReason.billingUnavailable: return purchasesNotAllowed
+        case MonaryoError.FailureReason.productNotAvailable: return productUnavailable
+        default: return fallback
+        }
+    }
 }

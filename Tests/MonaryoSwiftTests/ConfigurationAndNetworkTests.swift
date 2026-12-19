@@ -72,7 +72,7 @@ struct NetworkTests {
         #expect(request.method == "GET")
         #expect(request.url.absoluteString == "https://api.test.monaryo.com/sdk/v1/subscribers/user%40x%3A1")
         #expect(request.headers["Authorization"] == "Bearer mpk_test_123")
-        #expect(request.headers["X-Monaryo-SDK"] == "swift/1.4.0")
+        #expect(request.headers["X-Monaryo-SDK"] == "swift/1.4.1")
         #expect(request.headers["X-Monaryo-Platform"] == "macos")
         #expect(request.timeout == 15)
         #expect(request.body == nil)

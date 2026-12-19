@@ -11,7 +11,7 @@ public struct CustomerCenterOptions: Sendable, Equatable {
     public var supportEmail: String?
     /// Destek sayfası adresi; e-posta verilmemişse kullanılır. İkisi de yoksa destek satırı gizlenir.
     public var supportURL: URL?
-    /// Metin dili (`tr` ya da `en`; ör. `tr-TR`). Verilmezse cihaz dili `tr` ise Türkçe, değilse İngilizce.
+    /// Metin dili (ör. `de` ya da `pt-BR`). Verilmezse cihaz dili kullanılır; SDK'da metni olmayan dil İngilizceye düşer.
     public var localeOverride: String?
     /// Metin geçersiz kılmaları: anahtar → metin (bkz. `CustomerCenterOptions.stringKeys`). Seçilen dildeki
     /// SDK metninin yerine kullanılır.
@@ -35,10 +35,11 @@ public struct CustomerCenterOptions: Sendable, Equatable {
     }
 }
 
-/// Customer Center'ın SDK içi Türkçe ve İngilizce metinleri. `{{date}}` ve `{{appUserId}}` yer tutucudur.
+/// Customer Center'ın SDK içi metinleri (`SDKLanguage.supported`). Türkçe ve İngilizce buradadır, öteki diller
+/// `CustomerCenterTranslations.swift` içinde üretilir. `{{date}}` ve `{{appUserId}}` yer tutucudur.
 struct CustomerCenterStrings: Sendable, Equatable {
-    static let supportedLanguages: Set<String> = ["tr", "en"]
-    static let fallbackLanguage = "en"
+    static let supportedLanguages = SDKLanguage.supported
+    static let fallbackLanguage = SDKLanguage.fallback
 
     static let english: [String: String] = [
         "title": "Subscriptions",
@@ -48,6 +49,7 @@ struct CustomerCenterStrings: Sendable, Equatable {
         "empty.title": "No active subscription",
         "empty.message": "Your purchases will appear here. If you bought a subscription before, restore your purchases.",
         "error.title": "Couldn't load your subscriptions",
+        "error.message": "Check your connection and try again.",
         "error.retry": "Try again",
         "status.active": "Active",
         "status.in_grace_period": "Payment issue (grace period)",
@@ -142,6 +144,7 @@ struct CustomerCenterStrings: Sendable, Equatable {
         "empty.title": "Etkin aboneliğiniz yok",
         "empty.message": "Satın aldıklarınız burada görünür. Daha önce abone olduysanız satın alımlarınızı geri yükleyin.",
         "error.title": "Abonelik bilgileri yüklenemedi",
+        "error.message": "Bağlantınızı kontrol edip yeniden deneyin.",
         "error.retry": "Yeniden dene",
         "status.active": "Etkin",
         "status.in_grace_period": "Ödeme sorunu (ek süre)",
@@ -228,8 +231,11 @@ struct CustomerCenterStrings: Sendable, Equatable {
         "offer.promotional_access.button": "Ek süreyi al",
     ]
 
-    /// Seçilen dil (`tr` ya da `en`).
+    /// Seçilen dil (ör. `tr`).
     let language: String
+    /// Metinlerin yazı yönü; istenen dil SDK'da yoksa `nil` (uygulamanın yönü korunur).
+    let isRightToLeft: Bool?
+    private let table: [String: String]
     private let overrides: [String: String]
 
     /// - Parameters:
@@ -237,21 +243,26 @@ struct CustomerCenterStrings: Sendable, Equatable {
     ///   - preferredLanguage: Cihazın birincil dil etiketi (ör. `tr-TR`).
     ///   - overrides: Geliştiricinin metin geçersiz kılmaları.
     init(localeOverride: String?, preferredLanguage: String?, overrides: [String: String] = [:]) {
-        self.language = Self.resolveLanguage(localeOverride ?? preferredLanguage)
+        let tag = localeOverride ?? preferredLanguage
+        self.language = Self.resolveLanguage(tag)
+        self.isRightToLeft = SDKLanguage.match(tag).map(PaywallRenderModel.isRightToLeft)
+        self.table = Self.table(for: language)
         self.overrides = overrides
     }
 
-    /// Dil alt etiketi `tr` ise Türkçe, değilse İngilizce.
+    /// Etiketin SDK'daki dili (ör. `pt-BR` → `pt`); dil desteklenmiyorsa İngilizce.
     static func resolveLanguage(_ tag: String?) -> String {
-        guard let tag else { return fallbackLanguage }
-        let language = DeviceContext.normalizedLanguageTag(tag).split(separator: "-").first.map { $0.lowercased() } ?? ""
-        return supportedLanguages.contains(language) ? language : fallbackLanguage
+        SDKLanguage.match(tag) ?? fallbackLanguage
+    }
+
+    /// Dilin SDK metinleri.
+    static func table(for language: String) -> [String: String] {
+        language == "tr" ? turkish : translation(for: language) ?? english
     }
 
     /// Anahtarın metni: geçersiz kılma → seçilen dil → İngilizce → anahtarın kendisi.
     func string(_ key: String) -> String {
         if let value = overrides[key] { return value }
-        let table = language == "tr" ? Self.turkish : Self.english
         return table[key] ?? Self.english[key] ?? key
     }
 
@@ -266,6 +277,16 @@ struct CustomerCenterStrings: Sendable, Equatable {
 
     /// SwiftUI ortamı ve tarih biçimi için yerel ayar.
     var locale: Locale {
-        Locale(identifier: language == "tr" ? "tr_TR" : "en_US")
+        switch language {
+        case "tr": return Locale(identifier: "tr_TR")
+        case "en": return Locale(identifier: "en_US")
+        default: return Locale(identifier: language)
+        }
+    }
+
+    /// Tarihlerin biçimi: cihazın yerel ayarı metinlerle aynı dildeyse o (bölge ve takvim tercihi korunur), değilse
+    /// metinlerin dili. Uygulama cihazın dilini içermediğinde `Locale.current` başka dilde olur.
+    func dateLocale(current: Locale = .current) -> Locale {
+        SDKLanguage.match(current.identifier) == language ? current : locale
     }
 }

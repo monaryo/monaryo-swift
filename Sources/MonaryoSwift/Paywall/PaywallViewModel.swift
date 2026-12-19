@@ -90,6 +90,7 @@ final class PaywallViewModel: ObservableObject {
     /// Kullanıcıya gösterilecek hata mesajı.
     @Published var errorMessage: String?
 
+    private let logger = MonaryoLogger(category: "paywall")
     private let actions: PaywallActions
     private let preferredLanguage: String?
     private let store: PaywallStateStore?
@@ -114,14 +115,16 @@ final class PaywallViewModel: ObservableObject {
         inputs.countdownEnded = countdown?.state.ended ?? false
         state = Self.makeState(offering: offering, preferredLanguage: preferredLanguage, inputs: inputs)
         selectedPackageID = model?.defaultPackageID
+        logFailure()
     }
 
     /// Gösterilemeyen paywall: hata durumu çizilir.
-    init(error: MonaryoError, actions: PaywallActions) {
+    init(error: MonaryoError, preferredLanguage: String? = nil, actions: PaywallActions) {
         self.actions = actions
-        preferredLanguage = nil
+        self.preferredLanguage = preferredLanguage
         store = nil
         state = .failed(error)
+        logFailure()
     }
 
     private static func makeState(offering: Offering, preferredLanguage: String?, inputs: PaywallInputs) -> State {
@@ -246,7 +249,8 @@ final class PaywallViewModel: ObservableObject {
         } catch is CancellationError {
             return nil
         } catch {
-            errorMessage = Self.message(for: error)
+            logger.error("Paywall satın alması başarısız: \(MonaryoLogger.describe(error))")
+            errorMessage = strings.message(for: error, fallback: strings.purchaseFailed)
             return nil
         }
     }
@@ -264,7 +268,8 @@ final class PaywallViewModel: ObservableObject {
         } catch is CancellationError {
             return nil
         } catch {
-            errorMessage = Self.message(for: error)
+            logger.error("Paywall geri yüklemesi başarısız: \(MonaryoLogger.describe(error))")
+            errorMessage = strings.message(for: error, fallback: strings.restoreFailed)
             return nil
         }
     }
@@ -283,10 +288,17 @@ final class PaywallViewModel: ObservableObject {
         })
     }
 
-    static func message(for error: Error) -> String {
-        if let error = error as? LocalizedError, let description = error.errorDescription {
-            return description
+    /// SDK'nın kendi metinleri: çizilen paywall'un dilinde, paywall çizilemediyse cihaz dilinde.
+    var strings: PaywallStrings { model?.sdkStrings ?? .forLocale(preferredLanguage) }
+
+    /// Ekranda yalnız genel bir ileti gösterildiği için çizilemeyen paywall'un nedeni günlüğe yazılır.
+    private func logFailure() {
+        guard case .failed(let error) = state else { return }
+        switch error {
+        case .paywallUnavailable(let reason), .invalidPaywall(let reason):
+            logger.error("Paywall çizilemedi (\(error.code)): \(reason)")
+        default:
+            logger.error("Paywall çizilemedi: \(MonaryoLogger.describe(error))")
         }
-        return error.localizedDescription
     }
 }

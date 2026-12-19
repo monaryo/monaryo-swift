@@ -75,6 +75,7 @@ final class CustomerCenterViewModel: ObservableObject {
     @Published private(set) var flow: CustomerCenterFlowSession?
 
     let strings: CustomerCenterStrings
+    private let logger = MonaryoLogger(category: "customer-center")
     private let options: CustomerCenterOptions
     private let actions: CustomerCenterActions
     private let dateLocale: Locale
@@ -91,7 +92,7 @@ final class CustomerCenterViewModel: ObservableObject {
         options: CustomerCenterOptions,
         preferredLanguage: String?,
         actions: CustomerCenterActions,
-        dateLocale: Locale = .current,
+        dateLocale: Locale? = nil,
         timeZone: TimeZone = .current,
         supportsAppStoreManagement: Bool = CustomerCenterViewModel.platformSupportsAppStoreManagement,
         centerTimeout: TimeInterval = 3
@@ -99,7 +100,6 @@ final class CustomerCenterViewModel: ObservableObject {
         self.centerTimeout = centerTimeout
         self.options = options
         self.actions = actions
-        self.dateLocale = dateLocale
         self.timeZone = timeZone
         self.supportsAppStoreManagement = supportsAppStoreManagement
         self.strings = CustomerCenterStrings(
@@ -107,6 +107,7 @@ final class CustomerCenterViewModel: ObservableObject {
             preferredLanguage: preferredLanguage,
             overrides: options.strings
         )
+        self.dateLocale = dateLocale ?? strings.dateLocale()
     }
 
     /// App Store abonelik yönetimi ekranı yalnız iOS'ta vardır.
@@ -135,10 +136,11 @@ final class CustomerCenterViewModel: ObservableObject {
         } catch is CancellationError {
             return
         } catch {
+            logger.error("Abone bilgisi yüklenemedi: \(MonaryoLogger.describe(error))")
             if model == nil {
-                state = .failed(Self.describe(error))
+                state = .failed(strings.string("error.message"))
             } else {
-                message = Self.describe(error)
+                message = strings.string("error.title")
             }
         }
     }
@@ -379,12 +381,5 @@ final class CustomerCenterViewModel: ObservableObject {
         } catch {
             message = strings.string("refund.failed")
         }
-    }
-
-    static func describe(_ error: Error) -> String {
-        if let error = error as? LocalizedError, let description = error.errorDescription {
-            return description
-        }
-        return error.localizedDescription
     }
 }

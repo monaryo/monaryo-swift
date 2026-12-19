@@ -20,7 +20,7 @@ Monaryo abonelik ve uygulama içi satın alma altyapısının iOS ve macOS SDK's
 
 ```swift
 dependencies: [
-    .package(url: "<MonaryoSwift deposunun adresi>", from: "1.4.0"),
+    .package(url: "<MonaryoSwift deposunun adresi>", from: "1.4.1"),
 ],
 targets: [
     .target(
@@ -521,7 +521,7 @@ present(CustomerCenterViewController(options: CustomerCenterOptions(supportEmail
 - Eylemler: **Aboneliği yönet** (iOS'ta `AppStore.showManageSubscriptions(in:)`, olmazsa `managementURL`; Google aboneliğinde Play abonelik sayfası), **Satın alımları geri yükle** (sonuç iletisiyle), **İade iste** (Apple aboneliklerinde ürünün son işlemi için `Transaction.beginRefundRequest(for:in:)`), **Destekle iletişime geç** (`supportEmail` → konu satırında `appUserID` olan `mailto:`, yoksa `supportURL`; ikisi de yoksa gizli).
 - **İptal ve iade akışı** (1.4.0): konsolda (Satın Alma Kurulumu → Müşteri merkezi) açıldığında **Aboneliği iptal et** ve **İade iste** eylemleri isteğe bağlı neden anketini, nedene uygun teklifi ve mağazanın ekranını gösterir. Kullanıcı her adımda doğrudan mağazaya geçebilir; ayar 3 saniyede okunamazsa mağaza beklemeden açılır. Apple'ın iade ekranı akış kapalıyken de kullanılabilir.
 - **App Store iletileri** (1.4.0, iOS 16+): StoreKit ödeme sorunu, fiyat artışı onayı ve win-back iletilerini uygulama öne gelince kendisi gösterir. Bekletmek için açılışta `Monaryo.deferStoreMessages()`, göstermek için uygun anda `try Monaryo.showStoreMessages()` çağırın (yalnız seçilen nedenler: `showStoreMessages([.billingIssue])`).
-- Metinler Türkçe ve İngilizcedir (cihaz dili `tr` → Türkçe, diğerleri → İngilizce; `localeOverride` ile seçilebilir, `CustomerCenterOptions.stringKeys` anahtarlarıyla geçersiz kılınabilir). Açık/koyu tema cihazı izler; Dynamic Type ve VoiceOver desteklenir.
+- Metinler 30 dildedir (tr, en, de, fr, es, pt, it, ar, ru, ja, he, nl, pl, uk, ro, cs, hu, el, bg, sv, da, nb, fi, zh, ko, hi, id, vi, th, az). Cihaz dili kullanılır, bölge eki atılır (`pt-BR` → `pt`), listede olmayan dil İngilizceye düşer. Dil `localeOverride` ile seçilebilir, metinler `CustomerCenterOptions.stringKeys` anahtarlarıyla geçersiz kılınabilir. Arapça ve İbranicede ekran sağdan sola çizilir. Açık/koyu tema cihazı izler; Dynamic Type ve VoiceOver desteklenir.
 
 ### Hatalar
 
@@ -534,7 +534,7 @@ catch let error as MonaryoError {
     switch error.code {
     case "signature_verification_failed": showSecurityWarning()
     case MonaryoError.Code.offerNotEligible.rawValue: showOfferExpired()
-    default: show(error.localizedDescription)
+    default: showPurchaseFailed()   // error.localizedDescription günlük içindir
     }
 }
 ```
@@ -565,7 +565,7 @@ catch let error as MonaryoError {
     case MonaryoError.FailureReason.cancelled: break
     case MonaryoError.FailureReason.networkError: showRetry()
     case MonaryoError.FailureReason.billingUnavailable: showPaymentsDisabledHelp()
-    default: show(error.localizedDescription)   // error.storeCode değerini destek kaydına ekleyin
+    default: showPurchaseFailed()   // error.storeCode değerini destek kaydına ekleyin
     }
 }
 ```
@@ -634,6 +634,6 @@ Ağ katmanı `HTTPTransport`, mağaza katmanı `StoreKitClient` protokolü arkas
 - App Store'dan başlatılan satın alma (`PurchaseIntent`) iOS 16.4 / macOS 14.4 ve üstünde çalışır. Kendi paywall'unu çizen uygulamalarda satın alma denemesi olayı paketin teklifindeki paywall bilgisini taşır.
 - Geri yükleme ve `Transaction.updates` ile bildirilen işlemlerde yerel fiyat (`priceMicros`/`currency`) gönderilmez; yalnız `purchase(package:)` gönderir.
 - `EntitlementInfo.isActive` sunucunun `requestedAt` anındaki hesaplamasıdır; çevrimdışı önbellekten dönen değer güncel olmayabilir.
-- Paywall'un kendi metinleri belgeden yerelleştirilir; SDK'nın ürettiği hata mesajları (satın alma/geri yükleme hatası, paywall çizilemedi ekranı) Türkçedir. Customer Center metinleri Türkçe ve İngilizcedir.
+- Paywall'un kendi metinleri belgeden yerelleştirilir; SDK'nın ekranda gösterdiği hata iletileri (satın alma/geri yükleme hatası, paywall çizilemedi ekranı) ve Customer Center metinleri 30 dildedir, listede olmayan dil İngilizceye düşer. `MonaryoError.localizedDescription` geliştiriciye yönelik Türkçe tanı metnidir; kullanıcıya göstermeyin, `code` ve `failureReason` değerlerine göre kendi metninizi yazın.
 - Görseller `AsyncImage` ile yüklenir ve sistemin URL önbelleğini kullanır; çevrimdışında daha önce yüklenmemiş görsel yerine yüzey rengi gösterilir.
 - Paywall ve satın alma denemesi olayları yalnız paywall açıkken, satın alma ya da geri yükleme sonuçlandığında, SDK açılışında ve `offerings()` başarılı olduğunda gönderilmeye çalışılır; arka planda zamanlayıcı yoktur.

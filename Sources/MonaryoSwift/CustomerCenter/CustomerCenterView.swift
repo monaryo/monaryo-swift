@@ -15,7 +15,7 @@ import SwiftUI
 ///   İade iste (Apple aboneliklerinde son işlem için), Destekle iletişime geç (seçeneklerde verilmişse).
 /// - Konsolda iptal akışı açıksa "Aboneliği iptal et" eylemi de görünür: neden anketi, nedene uygun teklif ve mağazanın
 ///   ekranı. Her adımda doğrudan mağazaya geçilebilir. İade isteği de aynı akışla başlayabilir (sözleşme 3.14).
-/// - Metinler Türkçe ve İngilizcedir (cihaz dili `tr` → Türkçe, diğerleri → İngilizce); açık/koyu tema, Dynamic
+/// - Metinler 30 dildedir (cihaz dili SDK'da yoksa İngilizce), yazı yönü dili izler; açık/koyu tema, Dynamic
 ///   Type ve VoiceOver desteklenir.
 public struct CustomerCenterView: View {
     @StateObject private var viewModel: CustomerCenterViewModel
@@ -24,6 +24,7 @@ public struct CustomerCenterView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+    @Environment(\.layoutDirection) private var layoutDirection
 
     /// - Parameters:
     ///   - options: Destek iletişimi, dil ve metin seçenekleri.
@@ -65,6 +66,7 @@ public struct CustomerCenterView: View {
     public var body: some View {
         container
             .environment(\.locale, viewModel.strings.locale)
+            .environment(\.layoutDirection, viewModel.strings.isRightToLeft.map { $0 ? .rightToLeft : .leftToRight } ?? layoutDirection)
             .task { await viewModel.load() }
             .alert(Text(viewModel.message ?? ""), isPresented: messageBinding) {
                 Button(viewModel.strings.string("action.ok"), role: .cancel) {}

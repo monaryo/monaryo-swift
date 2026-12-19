@@ -63,7 +63,7 @@ public struct PaywallView: View {
             let actions = PaywallActions.live(monaryo)
             switch result {
             case .success where monaryo.observerMode:
-                return PaywallViewModel(error: .observerModeActive, actions: actions)
+                return PaywallViewModel(error: .observerModeActive, preferredLanguage: monaryo.preferredLanguage, actions: actions)
             case .success(let offering):
                 return PaywallViewModel(
                     offering: offering,
@@ -73,7 +73,7 @@ public struct PaywallView: View {
                     actions: actions
                 )
             case .failure(let error):
-                return PaywallViewModel(error: error, actions: actions)
+                return PaywallViewModel(error: error, preferredLanguage: monaryo.preferredLanguage, actions: actions)
             }
         }())
         self.onPurchaseCompleted = onPurchaseCompleted
@@ -385,7 +385,7 @@ public struct PaywallView: View {
                 .font(.largeTitle)
                 .foregroundColor(.secondary)
                 .accessibilityHidden(true)
-            Text(error.localizedDescription)
+            Text(viewModel.strings.message(for: error, fallback: viewModel.strings.unavailable))
                 .font(.body)
                 .multilineTextAlignment(.center)
             Button {
@@ -396,7 +396,7 @@ public struct PaywallView: View {
                     .foregroundColor(.secondary)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(Text("Kapat"))
+            .accessibilityLabel(Text(viewModel.strings.close))
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -20,7 +20,7 @@ The iOS and macOS SDK for Monaryo subscriptions and in-app purchases. It is buil
 
 ```swift
 dependencies: [
-    .package(url: "<address of the MonaryoSwift repository>", from: "1.4.0"),
+    .package(url: "<address of the MonaryoSwift repository>", from: "1.4.1"),
 ],
 targets: [
     .target(
@@ -524,7 +524,7 @@ present(CustomerCenterViewController(options: CustomerCenterOptions(supportEmail
 - Actions: **Manage subscription** (`AppStore.showManageSubscriptions(in:)` on iOS, falling back to `managementURL`; the Play subscriptions page for a Google subscription), **Restore purchases** (with a result message), **Request a refund** (for Apple subscriptions, `Transaction.beginRefundRequest(for:in:)` on the product's latest transaction), **Contact support** (`supportEmail` → a `mailto:` with the `appUserID` in the subject line, otherwise `supportURL`; hidden if neither is given).
 - **Cancel and refund flow** (1.4.0): when turned on in the console (Purchase Setup → Customer center), **Cancel subscription** and **Request a refund** show an optional reason survey, an offer that fits the reason and the store's screen. The customer can go straight to the store at every step; if the settings cannot be read within 3 seconds the store opens without waiting. Apple's refund screen is available even when the flow is off.
 - **App Store messages** (1.4.0, iOS 16+): StoreKit itself shows billing issue, price increase consent and win-back messages when the app comes to the foreground. Call `Monaryo.deferStoreMessages()` at launch to hold them back and `try Monaryo.showStoreMessages()` at a suitable moment to show them (only selected reasons: `showStoreMessages([.billingIssue])`).
-- Texts are in Turkish and English (device language `tr` → Turkish, others → English; can be selected with `localeOverride` and overridden with the `CustomerCenterOptions.stringKeys` keys). The light/dark theme follows the device; Dynamic Type and VoiceOver are supported.
+- Texts are available in 30 languages (tr, en, de, fr, es, pt, it, ar, ru, ja, he, nl, pl, uk, ro, cs, hu, el, bg, sv, da, nb, fi, zh, ko, hi, id, vi, th, az). The device language is used, the region is dropped (`pt-BR` → `pt`) and unlisted languages fall back to English. Choose the language with `localeOverride` and override texts with the `CustomerCenterOptions.stringKeys` keys. In Arabic and Hebrew the screen is laid out right to left. The light/dark theme follows the device; Dynamic Type and VoiceOver are supported.
 
 ### Errors
 
@@ -537,7 +537,7 @@ catch let error as MonaryoError {
     switch error.code {
     case "signature_verification_failed": showSecurityWarning()
     case MonaryoError.Code.offerNotEligible.rawValue: showOfferExpired()
-    default: show(error.localizedDescription)
+    default: showPurchaseFailed()   // error.localizedDescription is for logs
     }
 }
 ```
@@ -568,7 +568,7 @@ catch let error as MonaryoError {
     case MonaryoError.FailureReason.cancelled: break
     case MonaryoError.FailureReason.networkError: showRetry()
     case MonaryoError.FailureReason.billingUnavailable: showPaymentsDisabledHelp()
-    default: show(error.localizedDescription)   // attach error.storeCode to the support ticket
+    default: showPurchaseFailed()   // attach error.storeCode to the support ticket
     }
 }
 ```
@@ -637,6 +637,6 @@ The network layer is behind the `HTTPTransport` protocol and the store layer beh
 - Purchases started from the App Store (`PurchaseIntent`) work on iOS 16.4 / macOS 14.4 and later. In apps that draw their own paywall, the purchase attempt event carries the paywall information of the package's offering.
 - The local price (`priceMicros`/`currency`) is not sent for restores or for transactions reported through `Transaction.updates`; only `purchase(package:)` sends it.
 - `EntitlementInfo.isActive` is the server's calculation at the `requestedAt` moment; a value returned from the offline cache may be out of date.
-- The paywall's own texts are localized from the document; error messages produced by the SDK (purchase/restore error, the screen shown when the paywall cannot be drawn) are in Turkish. Customer Center texts are in Turkish and English.
+- The paywall's own texts are localized from the document; the error messages the SDK shows on screen (purchase/restore error, the screen shown when the paywall cannot be drawn) and the Customer Center texts are available in 30 languages; unlisted languages fall back to English. `MonaryoError.localizedDescription` is a Turkish diagnostic text for developers; do not show it to users, write your own text based on `code` and `failureReason`.
 - Images are loaded with `AsyncImage` and use the system URL cache; when offline, the surface color is shown instead of an image that has not been loaded before.
 - Paywall and purchase attempt events are sent only while the paywall is open, when a purchase or restore finishes, when the SDK starts and when `offerings()` succeeds; there is no background timer.

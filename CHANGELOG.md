@@ -4,6 +4,20 @@ MonaryoSwift'teki önemli değişiklikler bu dosyada tutulur.
 Biçim [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) kurallarını izler; sürümler
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html) ile numaralandırılır.
 
+## [1.4.1] - 2026-12-19
+
+### Added
+
+- Customer Center metinleri 30 dilde: tr, en, de, fr, es, pt, it, ar, ru, ja, he, nl, pl, uk, ro, cs, hu, el, bg, sv, da, nb, fi, zh, ko, hi, id, vi, th, az. Daha önce yalnız Türkçe ve İngilizceydi.
+  Bölge eki atılır, SDK'da olmayan dil İngilizceye düşer; metin geçersiz kılmaları aynen çalışır.
+- `CustomerCenterOptions.stringKeys` içinde yeni `error.message` anahtarı: bilgiler yüklenemediğinde gösterilen açıklama.
+
+### Fixed
+
+- Hazır ekranlarda kullanıcıya gösterilen hata iletileri (satın alma, geri yükleme, çizilemeyen paywall, Customer Center yüklemesi) cihaz
+  dilindedir; daha önce yalnız Türkçeydi. `MonaryoError` kodları ve `localizedDescription` değişmedi.
+- Customer Center Arapça ve İbranicede uygulamanın yönünden bağımsız olarak sağdan sola çizilir.
+
 ## [1.4.0] - 2026-12-17
 
 ### Added

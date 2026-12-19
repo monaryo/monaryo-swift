@@ -196,11 +196,21 @@ struct CustomerCenterRenderModelTests {
         #expect(!none.actions.contains { $0.id == "support" })
     }
 
-    @Test("Dil seçimi: tr → Türkçe, diğerleri → İngilizce; localeOverride ve metin geçersiz kılma")
+    @Test("Dil seçimi: bölge eki atılır, eski kodlar eşlenir, bilinmeyen dil İngilizceye düşer; geçersiz kılma")
     func languageSelection() {
         #expect(CustomerCenterStrings.resolveLanguage("tr-TR") == "tr")
         #expect(CustomerCenterStrings.resolveLanguage("tr_TR") == "tr")
-        #expect(CustomerCenterStrings.resolveLanguage("de-DE") == "en")
+        #expect(CustomerCenterStrings.supportedLanguages.count == 30)
+        for language in CustomerCenterStrings.supportedLanguages {
+            #expect(CustomerCenterStrings.resolveLanguage(language) == language)
+        }
+        let expected = [
+            "de-DE": "de", "pt-BR": "pt", "pt-PT": "pt", "zh-Hans-CN": "zh", "zh-Hant": "zh",
+            "nb-NO": "nb", "no": "nb", "nn-NO": "nb", "iw": "he", "he-IL": "he", "in": "id", "sw-KE": "en", "": "en",
+        ]
+        for (tag, language) in expected {
+            #expect(CustomerCenterStrings.resolveLanguage(tag) == language, "\(tag)")
+        }
         #expect(CustomerCenterStrings.resolveLanguage(nil) == "en")
         let overridden = CustomerCenterStrings(localeOverride: "en", preferredLanguage: "tr-TR", overrides: ["title": "Hesabım"])
         #expect(overridden.language == "en")
@@ -208,9 +218,39 @@ struct CustomerCenterRenderModelTests {
         #expect(overridden.string("action.restore") == "Restore purchases")
     }
 
-    @Test("Türkçe ve İngilizce metin tabloları aynı anahtarları içerir")
+    @Test("Yazı yönü metnin dilini izler; desteklenmeyen dilde uygulamanın yönü korunur")
+    func layoutDirection() {
+        func direction(_ tag: String) -> Bool? {
+            CustomerCenterStrings(localeOverride: nil, preferredLanguage: tag, overrides: [:]).isRightToLeft
+        }
+        #expect(direction("ar-EG") == true)
+        #expect(direction("iw") == true)
+        #expect(direction("de") == false)
+        #expect(direction("fa") == nil)
+    }
+
+    @Test("Tarih biçimi cihaz aynı dildeyse cihazın, değilse metinlerin yerel ayarındadır")
+    func dateLocale() {
+        let german = CustomerCenterStrings(localeOverride: "de", preferredLanguage: nil, overrides: [:])
+        #expect(german.dateLocale(current: Locale(identifier: "de_AT")).identifier == "de_AT")
+        #expect(german.dateLocale(current: Locale(identifier: "en_US")).identifier == "de")
+    }
+
+    @Test("Bütün dillerde aynı anahtarlar, dolu metin ve aynı yer tutucular vardır")
     func stringTablesMatch() {
-        #expect(Set(CustomerCenterStrings.turkish.keys) == Set(CustomerCenterStrings.english.keys))
+        func placeholders(_ text: String) -> [String] {
+            text.components(separatedBy: "{{").dropFirst().compactMap { $0.components(separatedBy: "}}").first }.sorted()
+        }
+        let english = CustomerCenterStrings.english
+        for language in CustomerCenterStrings.supportedLanguages {
+            let table = CustomerCenterStrings.table(for: language)
+            #expect(Set(table.keys) == Set(english.keys), "\(language)")
+            #expect(language == "en" || table["action.cancel"] != english["action.cancel"], "\(language)")
+            for (key, text) in table {
+                #expect(!text.trimmingCharacters(in: .whitespaces).isEmpty, "\(language).\(key)")
+                #expect(placeholders(text) == placeholders(english[key] ?? ""), "\(language).\(key)")
+            }
+        }
         #expect(CustomerCenterOptions.stringKeys.contains("action.refund"))
         for status in ["active", "in_grace_period", "in_billing_retry", "paused", "expired", "revoked", "unknown"] {
             #expect(CustomerCenterStrings.english["status.\(status)"] != nil)
@@ -267,7 +307,7 @@ struct CustomerCenterViewModelTests {
             Issue.record("Hata durumu bekleniyordu")
             return
         }
-        #expect(message.hasPrefix("Ağ hatası"))
+        #expect(message == "Bağlantınızı kontrol edip yeniden deneyin.")
     }
 
     @Test("Geri yükleme sonucu iletiyle bildirilir")
