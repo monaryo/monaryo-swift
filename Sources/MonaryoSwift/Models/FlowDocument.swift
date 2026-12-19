@@ -7,6 +7,21 @@ public struct MonaryoFlow: Sendable, Equatable, Identifiable, Decodable {
     /// Yayınlanmış sürüm numarası.
     public let version: Int
     public let document: FlowDocument
+    /// Sunucunun gönderdiği belge, hiçbir alanı atlanmadan (`contracts/flow-v1.json`). Sarmalayıcılar belgeyi kendi
+    /// katmanlarına bununla taşır; tip güvenli erişim için `document` kullanılır.
+    public let rawDocument: JSONValue
+
+    private enum CodingKeys: String, CodingKey {
+        case id, version, document
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        version = try container.decode(Int.self, forKey: .version)
+        document = try container.decode(FlowDocument.self, forKey: .document)
+        rawDocument = try container.decode(JSONValue.self, forKey: .document)
+    }
 }
 
 /// Akış belgesi v1 (`contracts/flow-v1.json`).

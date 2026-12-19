@@ -4,6 +4,17 @@ Notable changes to MonaryoSwift are recorded in this file.
 The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/); versions are numbered with
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.2] - 2026-12-19
+
+### Added
+
+- `MonaryoFlow.rawDocument`: the flow document as the server sent it (`JSONValue`); unknown fields are kept.
+
+### Fixed
+
+- A purchase the server definitively rejected (a 4xx other than 408 and 429) is no longer sent again on every launch; the device keeps it
+  as rejected for 7 days and then tries once more. The user's payment stays with the store.
+
 ## [1.4.1] - 2026-12-19
 
 ### Added

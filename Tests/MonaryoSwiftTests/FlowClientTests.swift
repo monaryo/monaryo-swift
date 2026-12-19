@@ -49,6 +49,9 @@ struct FlowClientTests {
         #expect(flow.id == "onboarding")
         #expect(flow.version == 3)
         #expect(flow.document.screens.count == 5)
+        // Ham belge sunucunun gönderdiğiyle aynıdır; çizicinin atladığı alanlar da korunur.
+        let sent = try JSONDecoder().decode(JSONValue.self, from: JSONSerialization.data(withJSONObject: try F.document()))
+        #expect(flow.rawDocument == sent)
         _ = try await env.monaryo.getFlow("onboarding")
         #expect(env.transport.requests.count == 2)
         let request = try #require(env.transport.requests.first)

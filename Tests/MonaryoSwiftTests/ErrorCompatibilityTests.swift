@@ -92,6 +92,6 @@ struct ErrorCompatibilityTests {
         let env = try makeEnvironment { _ in .json(200, "{}") }
         #expect(env.monaryo.entitlementVerification == .informational)
         #expect(!env.monaryo.usesTestStore)
-        #expect(Monaryo.sdkVersion == "1.4.1")
+        #expect(Monaryo.sdkVersion == "1.4.2")
     }
 }

@@ -7,7 +7,7 @@ The iOS and macOS SDK for Monaryo subscriptions and in-app purchases. It is buil
 - Platforms: iOS 15+, macOS 12+
 - Swift 6.0+ (Xcode 16+)
 - Contract: `contracts/sdk-v1.md`
-- Version: 1.4.0 (changes and migration notes: [CHANGELOG.en.md](CHANGELOG.en.md)).
+- Version: 1.4.2 (changes and migration notes: [CHANGELOG.en.md](CHANGELOG.en.md)).
 
 ## Installation (Swift Package Manager)
 
@@ -20,7 +20,7 @@ The iOS and macOS SDK for Monaryo subscriptions and in-app purchases. It is buil
 
 ```swift
 dependencies: [
-    .package(url: "<address of the MonaryoSwift repository>", from: "1.4.1"),
+    .package(url: "<address of the MonaryoSwift repository>", from: "1.4.2"),
 ],
 targets: [
     .target(
@@ -328,7 +328,7 @@ starts the same flow as `purchase(package:)`; Google Play's replacement modes ha
 To keep your own purchase code and use Monaryo only for recording, entitlements and reporting:
 
 ```swift
-Monaryo.configure(apiKey: "mpk_…", observerMode: true)
+try Monaryo.configure(apiKey: "mpk_…", observerMode: true)
 
 // StoreKit 2
 let result = try await product.purchase()
@@ -381,6 +381,7 @@ do {
 // To draw it inside a SwiftUI tree:
 let flow = try await Monaryo.shared.getFlow("onboarding")
 FlowView(flow: flow) { result in onboarded = true }
+// 1.4.2: flow.rawDocument gives the document as the server sent it (JSONValue), for your own view.
 ```
 
 The SDK sends the screen and answer events (`flow_viewed`, `flow_screen_viewed`, `flow_answer`, `flow_completed`, `flow_dismissed`).

@@ -7,7 +7,7 @@ Monaryo abonelik ve uygulama içi satın alma altyapısının iOS ve macOS SDK's
 - Platformlar: iOS 15+, macOS 12+
 - Swift 6.0+ (Xcode 16+)
 - Sözleşme: `contracts/sdk-v1.md`
-- Sürüm: 1.4.0 (değişiklikler ve geçiş notları: [CHANGELOG.md](CHANGELOG.md)).
+- Sürüm: 1.4.2 (değişiklikler ve geçiş notları: [CHANGELOG.md](CHANGELOG.md)).
 
 ## Kurulum (Swift Package Manager)
 
@@ -20,7 +20,7 @@ Monaryo abonelik ve uygulama içi satın alma altyapısının iOS ve macOS SDK's
 
 ```swift
 dependencies: [
-    .package(url: "<MonaryoSwift deposunun adresi>", from: "1.4.1"),
+    .package(url: "<MonaryoSwift deposunun adresi>", from: "1.4.2"),
 ],
 targets: [
     .target(
@@ -327,7 +327,7 @@ değişim kiplerinin burada karşılığı yoktur.
 Kendi satın alma kodunuzu koruyup Monaryo'yu yalnız kayıt, hak ve raporlama için kullanmak isterseniz:
 
 ```swift
-Monaryo.configure(apiKey: "mpk_…", observerMode: true)
+try Monaryo.configure(apiKey: "mpk_…", observerMode: true)
 
 // StoreKit 2
 let result = try await product.purchase()
@@ -380,6 +380,7 @@ do {
 // SwiftUI ağacında çizmek için:
 let flow = try await Monaryo.shared.getFlow("onboarding")
 FlowView(flow: flow) { result in onboarded = true }
+// 1.4.2: flow.rawDocument, belgeyi sunucunun gönderdiği haliyle (JSONValue) verir; kendi görünümünüz için.
 ```
 
 Ekran ve yanıt olaylarını (`flow_viewed`, `flow_screen_viewed`, `flow_answer`, `flow_completed`, `flow_dismissed`) SDK gönderir.

@@ -9,6 +9,7 @@ actor MonaryoCore {
     private let offeringsCache: OfferingsCache
     private let eventQueue: PaywallEventQueue
     private let pendingPurchases: PendingPurchaseStore
+    private let rejectedTransactions: RejectedTransactionStore
     /// Sunucuya ulaşılamazken cihazda doğrulanan satın almaların geçici hakları (sözleşme 7.7).
     private let provisional: ProvisionalAccess
     private let deviceContext: DeviceContext
@@ -68,6 +69,7 @@ actor MonaryoCore {
         self.offeringsCache = offeringsCache
         self.eventQueue = eventQueue
         self.pendingPurchases = pendingPurchases
+        self.rejectedTransactions = RejectedTransactionStore(store: pendingPurchases.store)
         self.provisional = provisional
         self.deviceContext = deviceContext
         self.broadcaster = broadcaster
@@ -845,9 +847,14 @@ actor MonaryoCore {
     @discardableResult
     func handleTransactionUpdate(_ transaction: StoreTransaction) async -> Bool {
         let userID = appUserID
+        // Sunucunun yakın zamanda kesin olarak reddettiği işlem her açılışta yeniden gönderilmez.
+        if rejectedTransactions.contains(transaction.id, at: now()) { return false }
         do {
             _ = try await process(transaction, appUserID: userID, report: .empty)
         } catch {
+            if let error = error as? MonaryoError, error.rejectsTransaction {
+                rejectedTransactions.add(transaction.id, at: now())
+            }
             // İşlem tamamlanmadığı için StoreKit onu bir sonraki açılışta yeniden iletir.
             logger.error("Mağazadan gelen işlem bildirilemedi: \(MonaryoLogger.describe(error))")
             return false
